@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cashflowbot54 results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trading desk's end-of-day sheet, plain and exact; mock money said once, clearly.
+   IDEA: a ruled ledger page: the result as the headline, the running total as the picture.
+   PICTURE: running-total line of every closed pair, filled under, hover to read any trade.
+   COLOUR and TYPE: stone ground, black ink, brick for losses, deep green for gains; Schibsted Grotesk.
+   LAYOUT: headline + key figures, chart full width, strategy table, recent trades ledger, how it works. */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#f1eee9);
+--mute:light-dark(#5d5850,#a59f96);--rule:light-dark(#cfcac2,#3a3530);--up:light-dark(#1d6b3a,#5fc483);--down:light-dark(#c8371e,#f0705a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.tag{display:inline-block;font-size:13px;font-weight:500;color:var(--mute);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:14px 0 10px;text-wrap:balance;font-weight:700}
+.lede{color:var(--mute);max-width:66ch;margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:26px 0 0}
+.figs div{background:var(--panel);padding:14px 16px}
+.figs b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap{font-size:13px;color:var(--mute)}
+.up{color:var(--up)}.down{color:var(--down)}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:18px 18px 10px;margin-top:18px}
+.panel h2{font-size:20px;margin:0 0 4px}
+.fig{position:relative;height:clamp(240px,36vw,340px);margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:4px;white-space:nowrap;display:none;z-index:2}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--mute)}
+td.num,th.num{text-align:right;white-space:nowrap}td.when{white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.how p{margin:.2em 0 .8em;max-width:70ch}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main class="band">
+  <span class="tag">Mock money · real live prices · no real orders</span>
+  <h1 id="headline">cashflowbot54 results</h1>
+  <p class="lede" id="lede">A bot that buys both sides of the same 15-minute crypto bet on two different prediction markets when the pair costs less than $1, then waits for the result.</p>
+  <div class="figs" id="figs"></div>
+
+  <section class="panel" id="chart-panel" aria-label="Running total">
+    <h2>Running total</h2>
+    <div class="cap" id="chart-cap">Every closed pair, in order. Point at the line to read a trade.</div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Running total of mock profit"></svg><div class="tip" id="tip"></div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" id="strategies">
+      <h2>By strategy</h2>
+      <table class="stack"><thead><tr><th>Strategy</th><th class="num">Trades</th><th class="num">Won</th><th class="num">Profit</th></tr></thead><tbody id="strat"></tbody></table>
+      <p class="cap">"Won" means the pair paid back more than it cost after fees.</p>
+    </section>
+    <section class="panel how" id="how">
+      <h2>How it works</h2>
+      <p><b>Same bet, two shops.</b> Kalshi and a partner site (Polymarket, Polymarket US or Gemini) both sell "will Bitcoin be up or down in 15 minutes?" One side always pays $1.</p>
+      <p><b>Buy both sides when it's cheap.</b> If Up on one site plus Down on the other costs at least 2¢ under $1 after fees, the bot buys both. Whatever happens, one side pays $1.</p>
+      <p><b>Also price ladders.</b> Kalshi and Polymarket US both sell "will Bitcoin be $41,700 or above at 7 PM?" at many prices, every hour and every day. Same idea: buy YES on one and NO on the other when together they cost 2¢+ under $1.</p>
+      <p><b>Also gaps inside Kalshi.</b> Kalshi sells the same price at the same moment three ways (above/below ladders, price ranges, 15-minute up/down). Some pairs can't both lose, like YES "above $44,000" with NO "above $44,200". When such a pair costs 2¢+ under $1 after fees, the bot buys it. One account, one site.</p>
+      <p><b>Honest paper trading.</b> Real live prices, real fees, realistic order delays, orders that fill through the order book only up to their limit, only part of the shown size, and pairs it can't complete in time are sold back at a loss.</p>
+      <p><b>Only what a US account could do.</b> Polymarket international doesn't take US accounts, so its pairs are listed but left out of the totals.</p>
+    </section>
+  </div>
+
+  <section class="panel" id="recent">
+    <h2>Recent trades</h2>
+    <table class="stack"><thead><tr><th>Closed</th><th>Trade</th><th class="num">Result</th></tr></thead><tbody id="trades"></tbody></table>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+<script>
+{
+const D = {"built":1797710798.953922,"start":1796473988,"sum":{"n":243,"wins":85,"total":-62.6227,"worst":-2.68},"accts":[{"a":"crypto","n":72,"w":43,"p":3.2671},{"a":"ladder","n":0,"w":0,"p":0},{"a":"konly","n":1,"w":1,"p":0.0203},{"a":"resting","n":170,"w":41,"p":-65.9101},{"a":"model","n":0,"w":0,"p":0},{"a":"intl","n":398,"w":378,"p":200.0254,"uncounted":true}],"curve":[[1796982343,0.2638,0.2638],[1796988937,0.6813,0.4175],[1797036341,1.7394,1.0581],[1797051647,2.327,0.5876],[1797077735,2.4799,0.1529],[1797086736,2.7158,0.2359],[1797096638,2.9165,0.2007],[1797141635,3.3794,0.4629],[1797141635,3.7244,0.345],[1797191135,3.7489,0.0245],[1797196397,3.0029,-0.746],[1797196397,2.1822,-0.8207],[1797196421,1.8893,-0.2929],[1797196691,2.0316,0.1423],[1797196968,1.7576,-0.274],[1797196968,1.3776,-0.38],[1797197027,0.5436,-0.834],[1797197966,-0.1164,-0.66],[1797197983,-0.091,0.0254],[1797197983,0.3046,0.3956],[1797198201,0.1082,-0.1964],[1797198201,-0.2718,-0.38],[1797200264,-0.2617,0.0101],[1797200595,-0.5437,-0.282],[1797200804,-0.9291,-0.3854],[1797200843,-0.1723,0.7568],[1797201123,-0.2706,-0.0983],[1797202164,-0.2125,0.0581],[1797202165,-0.6425,-0.43],[1797202705,-0.6636,-0.0211],[1797202820,-1.2013,-0.5377],[1797202916,-1.181,0.0203],[1797203610,-1.251,-0.07],[1797203880,-1.2671,-0.0161],[1797204425,-1.3654,-0.0983],[1797204433,-1.581,-0.2156],[1797205098,-2.2304,-0.6494],[1797205321,-2.3399,-0.1095],[1797205910,-2.6395,-0.2996],[1797206915,-2.3702,0.2693],[1797209812,-3.4126,-1.0424],[1797209852,-4.1531,-0.7405],[1797209871,-4.9938,-0.8407],[1797209919,-4.1275,0.8663],[1797210671,-3.9626,0.1649],[1797210959,-4.908,-0.9454],[1797212445,-4.7031,0.2049],[1797212765,-5.2974,-0.5943],[1797212766,-5.7974,-0.5],[1797214532,-5.5468,0.2506],[1797215023,-5.5422,0.0046],[1797215023,-5.1286,0.4136],[1797219117,-5.5906,-0.462],[1797220351,-6.2209,-0.6303],[1797220351,-6.5909,-0.37],[1797220601,-7.4102,-0.8193],[1797220601,-8.5502,-1.14],[1797220680,-8.8572,-0.307],[1797220681,-11.5372,-2.68],[1797221102,-12.3098,-0.7726],[1797221300,-12.4679,-0.1581],[1797221379,-12.8139,-0.346],[1797221546,-14.0339,-1.22],[1797221732,-13.4089,0.625],[1797221806,-13.4815,-0.0726],[1797222640,-14.3527,-0.8712],[1797223175,-14.923,-0.5703],[1797223533,-14.547,0.376],[1797223579,-14.171,0.376],[1797223652,-15.0413,-0.8703],[1797225033,-15.6213,-0.58],[1797225119,-16.4944,-0.8731],[1797225152,-16.9431,-0.4487],[1797225334,-17.5012,-0.5581],[1797225337,-12.9012,4.6],[1797225337,-12.751,0.1502],[1797225420,-12.981,-0.23],[1797225508,-13.251,-0.27],[1797225623,-13.0235,0.2275],[1797225684,-13.3955,-0.372],[1797226239,-13.0798,0.3157],[1797226286,-12.9537,0.1261],[1797226542,-13.021,-0.0673],[1797226716,-13.791,-0.77],[1797226761,-14.311,-0.52],[1797226811,-14.367,-0.056],[1797226828,-15.737,-1.37],[1797227143,-15.3195,0.4175],[1797227144,-15.3069,0.0126],[1797227215,-15.78,-0.4731],[1797227215,-15.96,-0.18],[1797227416,-16.92,-0.96],[1797227416,-17.582,-0.662],[1797227505,-17.942,-0.36],[1797228022,-18.7101,-0.7681],[1797228047,-18.5781,0.132],[1797228063,-18.5012,0.0769],[1797228933,-18.3289,0.1723],[1797229835,-18.2367,0.0922],[1797230524,-18.8479,-0.6112],[1797230731,-19.016,-0.1681],[1797230735,-18.7897,0.2263],[1797231458,-19.8497,-1.06],[1797231636,-19.7203,0.1294],[1797231636,-19.701,0.0193],[1797231677,-19.7678,-0.0668],[1797231678,-19.8278,-0.06],[1797231918,-20.1931,-0.3653],[1797231966,-20.4162,-0.2231],[1797231966,-20.6762,-0.26],[1797233410,-21.2221,-0.5459],[1797234324,-21.2952,-0.0731],[1797234381,-21.5678,-0.2726],[1797234605,-22.1048,-0.537],[1797234945,-22.8348,-0.73],[1797235220,-23.2085,-0.3737],[1797235375,-24.1885,-0.98],[1797235413,-24.462,-0.2735],[1797235543,-24.9996,-0.5376],[1797235545,-25.4796,-0.48],[1797235666,-26.3396,-0.86],[1797236186,-26.8099,-0.4703],[1797236485,-26.8367,-0.0268],[1797237210,-27.3105,-0.4738],[1797237211,-28.2905,-0.98],[1797237267,-29.2705,-0.98],[1797237938,-29.1276,0.1429],[1797237938,-28.7942,0.3334],[1797238467,-30.2342,-1.44],[1797238839,-30.0974,0.1368],[1797238839,-29.8522,0.2452],[1797238839,-29.4684,0.3838],[1797238892,-29.9684,-0.5],[1797240320,-30.8696,-0.9012],[1797240328,-31.9096,-1.04],[1797240417,-32.3327,-0.4231],[1797241925,-33.4047,-1.072],[1797242109,-33.7684,-0.3637],[1797242136,-34.5421,-0.7737],[1797242137,-35.6221,-1.08],[1797242191,-36.6021,-0.98],[1797242440,-36.3261,0.276],[1797243340,-36.1597,0.1664],[1797243697,-36.4265,-0.2668],[1797243836,-37.2968,-0.8703],[1797243837,-38.4768,-1.18],[1797243861,-38.6499,-0.1731],[1797243904,-40.2899,-1.64],[1797244241,-40.1101,0.1798],[1797244289,-40.2827,-0.1726],[1797244625,-40.3258,-0.0431],[1797245142,-40.2257,0.1001],[1797245244,-40.4938,-0.2681],[1797245246,-40.6238,-0.13],[1797245485,-40.9638,-0.34],[1797246043,-40.8186,0.1452],[1797246193,-41.4686,-0.65],[1797246206,-43.3423,-1.8737],[1797246713,-44.0883,-0.746],[1797246764,-46.0383,-1.95],[1797246943,-45.9461,0.0922],[1797247072,-46.7181,-0.772],[1797247210,-48.0918,-1.3737],[1797247842,-48.7611,-0.6693],[1797247845,-48.7361,0.025],[1797247924,-48.5898,0.1463],[1797248492,-49.5629,-0.9731],[1797248529,-50.4429,-0.88],[1797252103,-50.5163,-0.0734],[1797252890,-50.5328,-0.0165],[1797252923,-50.8114,-0.2786],[1797252984,-51.6601,-0.8487],[1797271602,-52.2101,-0.55],[1797282935,-52.1258,0.0843],[1797283329,-52.4258,-0.3],[1797292826,-52.6961,-0.2703],[1797293247,-52.9546,-0.2585],[1797293737,-52.8439,0.1107],[1797294233,-53.567,-0.7231],[1797294638,-53.3336,0.2334],[1797294638,-53.1716,0.162],[1797295141,-53.7276,-0.556],[1797295186,-54.0813,-0.3537],[1797295538,-53.9311,0.1502],[1797295800,-54.7023,-0.7712],[1797295956,-55.3909,-0.6886],[1797296439,-55.0575,0.3334],[1797296445,-55.6176,-0.5601],[1797296726,-55.8329,-0.2153],[1797297340,-55.7069,0.126],[1797297651,-55.975,-0.2681],[1797298474,-56.2242,-0.2492],[1797299639,-57.0879,-0.8637],[1797300041,-56.8772,0.2107],[1797300041,-56.5934,0.2838],[1797300639,-57.8202,-1.2268],[1797300738,-57.8905,-0.0703],[1797300764,-60.2625,-2.372],[1797300931,-60.6351,-0.3726],[1797301126,-61.1004,-0.4653],[1797301328,-61.4707,-0.3703],[1797302739,-61.6438,-0.1731],[1797303081,-61.9158,-0.272],[1797303646,-62.0759,-0.1601],[1797304003,-62.416,-0.3401],[1797304122,-63.162,-0.746],[1797305266,-63.7953,-0.6333],[1797305441,-64.4354,-0.6401],[1797305702,-64.8755,-0.4401],[1797306703,-65.4186,-0.5431],[1797306786,-65.8806,-0.462],[1797306851,-66.3487,-0.4681],[1797307246,-66.6218,-0.2731],[1797307374,-66.9371,-0.3153],[1797308700,-67.7397,-0.8026],[1797308727,-68.7034,-0.9637],[1797309406,-68.4927,0.2107],[1797310436,-69.1328,-0.6401],[1797310534,-69.012,0.1208],[1797310632,-68.8974,0.1146],[1797310834,-68.8396,0.0578],[1797311217,-69.1108,-0.2712],[1797311311,-69.6811,-0.5703],[1797311493,-70.4548,-0.7737],[1797407144,-70.1095,0.3453],[1797423860,-70.3295,-0.22],[1797440466,-69.9981,0.3314],[1797441337,-69.7974,0.2007],[1797444035,-69.7679,0.0295],[1797452137,-69.7432,0.0247],[1797525041,-69.348,0.3952],[1797543934,-68.8974,0.4506],[1797570940,-68.3518,0.5456],[1797570940,-67.766,0.5858],[1797570940,-67.7272,0.0388],[1797574542,-67.352,0.3752],[1797600632,-67.1068,0.2452],[1797603334,-66.62,0.4868],[1797607836,-66.3606,0.2594],[1797643906,-65.0853,1.2753],[1797697839,-64.8286,0.2567],[1797697839,-63.6705,1.1581],[1797697839,-62.6227,1.0478]],"recent":[{"t":1797697839.467974,"pnl":1.0478,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.48,"pp":0.39,"n":11,"why":"closed","us":true},{"t":1797697839.467974,"pnl":1.1581,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.47,"pp":0.39,"n":11,"why":"closed","us":true},{"t":1797697839.467974,"pnl":0.2567,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.55,"pp":0.39,"n":10,"why":"closed","us":true},{"t":1797643906.439481,"pnl":1.2753,"acct":"crypto","coin":"btc","venue":"polymarket_us","side":"yes","kp":0.44,"pp":0.41,"n":11,"why":"closed","us":true},{"t":1797607836.389684,"pnl":0.2594,"acct":"crypto","coin":"btc","venue":"gemini","side":"yes","kp":0.58,"pp":0.36,"n":10,"why":"closed","us":true},{"t":1797603334.241463,"pnl":0.4868,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.63,"pp":0.29,"n":10,"why":"closed","us":true},{"t":1797600632.440236,"pnl":0.2452,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.52,"pp":0.42,"n":10,"why":"closed","us":true},{"t":1797574541.828867,"pnl":0.3752,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.33,"pp":0.6,"n":10,"why":"closed","us":true},{"t":1797570939.626255,"pnl":0.0388,"acct":"crypto","coin":"btc","venue":"gemini","side":"yes","kp":0.2,"pp":0.73,"n":1,"why":"closed","us":true},{"t":1797570939.626255,"pnl":0.5858,"acct":"crypto","coin":"btc","venue":"gemini","side":"yes","kp":0.29,"pp":0.62,"n":10,"why":"closed","us":true},{"t":1797570939.626255,"pnl":0.5456,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.47,"pp":0.44,"n":10,"why":"closed","us":true},{"t":1797543934.4834309,"pnl":0.4506,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.41,"pp":0.51,"n":10,"why":"closed","us":true},{"t":1797525040.5093172,"pnl":0.3952,"acct":"crypto","coin":"btc","venue":"polymarket_us","side":"yes","kp":0.79,"pp":0.15,"n":10,"why":"closed","us":true},{"t":1797452136.9438038,"pnl":0.0247,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.42,"pp":0.54,"n":5,"why":"closed","us":true},{"t":1797444035.3088179,"pnl":0.0295,"acct":"crypto","coin":"btc","venue":"gemini","side":"no","kp":0.32,"pp":0.63,"n":2,"why":"closed","us":true}],"every":"every 10 minutes","reload_s":600};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = v => (v < 0 ? "−$" : "+$") + Math.abs(v).toFixed(2);
+const cls = v => v > 0.0049 ? "up" : v < -0.0049 ? "down" : "";
+const when = t => new Date(t * 1000).toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"});
+const C = {btc: "BTC", eth: "ETH", sol: "SOL", xrp: "XRP"};
+const V = {polymarket: "Polymarket", polymarket_us: "Polymarket US", gemini: "Gemini", novig: "Novig"};
+const A = {crypto: "15-minute pairs (Kalshi with Gemini or Polymarket US)", ladder: "Price ladders (hourly and daily, with Polymarket US)", konly: "Kalshi-only gaps (two Kalshi contracts that can't both lose, from Dec 6)", resting: "Resting-order pairs (waiting orders on Gemini or Polymarket US)", model: "Model bets (switched off)", intl: "Not counted: pairs with Polymarket international, which doesn't take US accounts"};
+const S = D.sum, total = S.total, wins = S.wins, N = S.n;
+const days = Math.max((D.built - D.start) / 86400, 1 / 24);
+const since = new Date(D.start * 1000).toLocaleString([], {weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+
+$("headline").textContent = N
+  ? `${total >= 0 ? "Up" : "Down"} ${usd(total).slice(1)} in mock money on US sites, ${wins} of ${N} trades won`
+  : "No closed trades yet";
+$("lede").textContent = `Since a fresh start on ${since}. ` + $("lede").textContent
+  + " Totals count only sites open to US accounts (Kalshi, Polymarket US, Gemini).";
+const worst = S.worst;
+$("figs").innerHTML = [
+  ["Profit", `<span class="${cls(total)}">${usd(total)}</span>`],
+  ["Trades", `${N}`],
+  ["Won", N ? `${Math.round(wins / N * 100)}%` : "–"],
+  ["Average trade", N ? `<span class="${cls(total / N)}">${usd(total / N)}</span>` : "–"],
+  ["Worst trade", `<span class="${cls(worst)}">${usd(worst)}</span>`],
+  ["Running for", days >= 2 ? `${Math.floor(days)} days` : `${Math.round(days * 24)} hours`],
+].map(([k, v]) => `<div><span class="cap">${k}</span><b>${v}</b></div>`).join("");
+
+$("strat").innerHTML = D.accts.map(s => `<tr${s.uncounted ? ' style="opacity:.6"' : ""}><td>${A[s.a]}</td><td class="num">${s.n}</td><td class="num">${s.w}</td><td class="num ${cls(s.p)}">${usd(s.p)}</td></tr>`).join("");
+
+const label = r => {
+  if (r.acct === "konly") {
+    const cc = v => v == null ? "?" : `${Math.round(v * 100)}¢`, how = /undone/.test(r.why || "") ? ", sold back" : "";
+    return `${C[r.coin] || esc(r.coin)}: two Kalshi contracts that can't both lose, ${String(r.side || "").toUpperCase()} ${cc(r.kp)} + ${String(r.side2 || "").toUpperCase()} ${cc(r.pp)} × ${r.n || "?"}${how}`;
+  }
+  if (r.acct === "ladder") {
+    const cc = v => v == null ? "?" : `${Math.round(v * 100)}¢`, ks = String(r.side || "").toUpperCase();
+    const at = r.close ? new Date(r.close * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : "?";
+    const how = /undone/.test(r.why || "") ? ", sold back" : "";
+    return `${C[r.coin] || esc(r.coin)} $${Number(r.strike).toLocaleString()} or above at ${at}: Kalshi ${ks} ${cc(r.kp)} + Polymarket US ${r.side === "yes" ? "NO" : "YES"} ${cc(r.pp)} × ${r.n || "?"}${how}`;
+  }
+  const ks = String(r.side || "").toUpperCase(), ps = r.side === "yes" ? "Down" : "Up";
+  const c = v => v == null ? "?" : `${Math.round(v * 100)}¢`;
+  const coin = C[r.coin] || esc(r.coin), venue = V[r.venue] || esc(r.venue);
+  if (/undone/.test(r.why || "") && !r.kp)
+    return `${coin}: bought ${venue} ${ps} ${c(r.pp)} × ${r.n || "?"}, Kalshi side never filled, sold it back`;
+  const how = /undone/.test(r.why || "") ? ", sold back" : "";
+  return `${coin}: Kalshi ${ks} ${c(r.kp)} + ${venue} ${ps} ${c(r.pp)} × ${r.n || "?"}${how}`;
+};
+$("trades").innerHTML = D.recent.map(r =>
+  `<tr${r.us === false ? ' style="opacity:.6"' : ""}><td class="when">${esc(when(r.t))}</td><td>${esc(label(r))}${r.us === false ? " (Polymarket international, not counted)" : ""}</td><td class="num ${cls(r.pnl)}">${usd(r.pnl)}</td></tr>`).join("")
+  || `<tr><td colspan="3">No closed trades yet.</td></tr>`;
+$("foot").textContent = `Numbers as of ${new Date(D.built * 1000).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}. `
+  + `This page is a snapshot, refreshed ${D.every || "once a day"}. Mock money only: no real money was traded.`;
+if (D.reload_s) setTimeout(() => location.reload(), D.reload_s * 1000);
+
+const pts = [{t: D.start, v: 0}];
+const run = total;
+for (const [t, v, pnl] of D.curve) pts.push({t, v, r: {pnl}});
+pts.push({t: Math.max(D.built, pts[pts.length - 1].t), v: run});
+const s = $("chart"), tip = $("tip"), fig = $("fig");
+let sx, sy, m;
+const draw = () => {
+  const W = s.clientWidth, H = s.clientHeight, small = W < 520;
+  m = {l: small ? 8 : 52, r: 10, t: 12, b: 26};
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const lo = Math.min(0, ...pts.map(p => p.v)), hi = Math.max(1, ...pts.map(p => p.v));
+  sx = t => m.l + (t - t0) / Math.max(t1 - t0, 1) * (W - m.l - m.r);
+  sy = v => m.t + (hi - v) / (hi - lo || 1) * (H - m.t - m.b);
+  let d = `M${sx(pts[0].t)},${sy(0)}`;
+  for (let i = 1; i < pts.length; i++) d += `H${sx(pts[i].t)}V${sy(pts[i].v)}`;
+  const ticks = [];
+  const step = (hi - lo) > 40 ? 10 : (hi - lo) > 16 ? 5 : (hi - lo) > 6 ? 2 : 1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  const hours = [], span = t1 - t0, hs = span > 4 * 86400 ? 86400 : span > 86400 ? 6 * 3600 : 3 * 3600;
+  for (let t = Math.ceil(t0 / hs) * hs; t <= t1; t += hs) hours.push(t);
+  const col = run >= 0 ? "var(--up)" : "var(--down)";
+  s.innerHTML =
+    ticks.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--rule)" stroke-width="${v === 0 ? 1.5 : 1}"/>`
+      + (small ? "" : `<text x="${m.l - 8}" y="${sy(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v < 0 ? "−" : ""}$${Math.abs(v)}</text>`)).join("")
+    + hours.map(t => `<text x="${sx(t)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${new Date(t * 1000).toLocaleString([], span > 86400 ? {weekday: "short", hour: "numeric"} : {hour: "numeric"})}</text>`).join("")
+    + `<path d="${d}V${sy(0)}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`
+    + pts.filter(p => p.r).map(p => `<circle cx="${sx(p.t)}" cy="${sy(p.v)}" r="2.5" fill="${p.r.pnl >= 0 ? "var(--up)" : "var(--down)"}"/>`).join("")
+    + `<circle id="dot" r="5" fill="var(--ink)" style="display:none"/>`;
+};
+const ro = new ResizeObserver(draw); ro.observe(s);
+fig.addEventListener("pointermove", e => {
+  const b = s.getBoundingClientRect(), x = e.clientX - b.left;
+  let best = null;
+  for (const p of pts) if (p.r && (!best || Math.abs(sx(p.t) - x) < Math.abs(sx(best.t) - x))) best = p;
+  if (!best) return;
+  const dot = document.getElementById("dot");
+  dot.setAttribute("cx", sx(best.t)); dot.setAttribute("cy", sy(best.v)); dot.style.display = "";
+  tip.textContent = `${when(best.t)} · ${usd(best.r.pnl)} · total ${usd(best.v)}`;
+  tip.style.display = "block";
+  const left = Math.min(Math.max(sx(best.t) - tip.offsetWidth / 2, 0), b.width - tip.offsetWidth);
+  tip.style.left = left + "px"; tip.style.top = Math.max(sy(best.v) - 40, 0) + "px";
+});
+fig.addEventListener("pointerleave", () => { tip.style.display = "none"; const d = document.getElementById("dot"); if (d) d.style.display = "none"; });
+}
+</script>
+</body>
+</html>
